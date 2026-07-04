@@ -1,0 +1,152 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/services/customer_service.dart';
+import '../../../models/customer.dart';
+
+import '../widgets/customer_information_card.dart';
+import '../widgets/balance_summary_card.dart';
+import '../widgets/customer_action_buttons.dart';
+import '../widgets/transaction_history_card.dart';
+
+import '../../debts/dialogs/record_debt_dialog.dart';
+
+class CustomerProfilePage extends StatefulWidget {
+  final Customer customer;
+
+  const CustomerProfilePage({
+    super.key,
+    required this.customer,
+  });
+
+  @override
+  State<CustomerProfilePage> createState() =>
+      _CustomerProfilePageState();
+}
+
+class _CustomerProfilePageState
+    extends State<CustomerProfilePage> {
+  late Customer _customer;
+
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _customer = widget.customer;
+
+    _refreshCustomer();
+  }
+
+  Future<void> _refreshCustomer() async {
+    if (_customer.id == null) {
+      setState(() => _loading = false);
+      return;
+    }
+
+    final customer =
+        await CustomerService.instance.getCustomer(
+      _customer.id!,
+    );
+
+    if (!mounted) return;
+
+    if (customer != null) {
+      _customer = customer;
+    }
+
+    setState(() {
+      _loading = false;
+    });
+  }
+
+  Future<void> _recordDebt() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => RecordDebtDialog(
+        customer: _customer,
+      ),
+    );
+
+    if (result == true) {
+      await _refreshCustomer();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Debt recorded successfully.',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _receivePayment() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Receive Payment module coming next.',
+        ),
+      ),
+    );
+  }
+
+  void _editCustomer() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Edit Customer coming soon.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_customer.fullName),
+      ),
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  CustomerInformationCard(
+                    customer: _customer,
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  BalanceSummaryCard(
+                  customer: _customer,
+),
+
+                  const SizedBox(height: 24),
+
+                  CustomerActionButtons(
+                    onRecordDebt: _recordDebt,
+                    onReceivePayment:
+                        _receivePayment,
+                    onEditCustomer:
+                        _editCustomer,
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  TransactionHistoryCard(
+                    customer: _customer,
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}

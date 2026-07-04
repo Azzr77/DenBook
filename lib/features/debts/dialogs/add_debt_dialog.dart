@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/services/debt_service.dart';
+import '../../../models/customer.dart';
+
+class RecordDebtDialog extends StatefulWidget {
+  final Customer customer;
+
+  const RecordDebtDialog({
+    super.key,
+    required this.customer,
+  });
+
+  @override
+  State<RecordDebtDialog> createState() => _RecordDebtDialogState();
+}
+
+class _RecordDebtDialogState extends State<RecordDebtDialog> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _descriptionController = TextEditingController();
+  final _amountController = TextEditingController();
+
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _saving = true;
+    });
+
+    try {
+      await DebtService.instance.recordDebt(
+        customerId: widget.customer.id!,
+        description: _descriptionController.text.trim(),
+        amount: double.parse(
+          _amountController.text.trim(),
+        ),
+      );
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+        ),
+      );
+
+      setState(() {
+        _saving = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        "Record Debt - ${widget.customer.fullName}",
+      ),
+
+      content: SizedBox(
+        width: 450,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _descriptionController,
+                decoration: const InputDecoration(
+                  labelText: "Description",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null ||
+                      value.trim().isEmpty) {
+                    return "Description is required.";
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 20),
+
+              TextFormField(
+                controller: _amountController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: "Amount",
+                  prefixText: "KSh ",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null ||
+                      value.trim().isEmpty) {
+                    return "Amount is required.";
+                  }
+
+                  final amount = double.tryParse(value);
+
+                  if (amount == null || amount <= 0) {
+                    return "Enter a valid amount.";
+                  }
+
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+
+      actions: [
+        TextButton(
+          onPressed: _saving
+              ? null
+              : () => Navigator.pop(context),
+          child: const Text("Cancel"),
+        ),
+
+        ElevatedButton.icon(
+          onPressed: _saving ? null : _save,
+          icon: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(Icons.save),
+          label: Text(
+            _saving
+                ? "Saving..."
+                : "Record Debt",
+          ),
+        ),
+      ],
+    );
+  }
+}

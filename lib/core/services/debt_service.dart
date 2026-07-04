@@ -1,0 +1,105 @@
+import '../../models/customer.dart';
+import '../../models/debt.dart';
+
+import '../../repositories/customer_repository.dart';
+import '../../repositories/debt_repository.dart';
+
+class DebtService {
+  DebtService._();
+
+  static final DebtService instance = DebtService._();
+
+  final DebtRepository _debtRepository = DebtRepository.instance;
+  final CustomerRepository _customerRepository =
+      CustomerRepository.instance;
+
+  Future<Debt> createDebt({
+    required Customer customer,
+    required double amount,
+    required String description,
+    required DateTime debtDate,
+    DateTime? dueDate,
+    String? notes,
+  }) async {
+    if (amount <= 0) {
+      throw Exception('Amount must be greater than zero.');
+    }
+
+    if (description.trim().isEmpty) {
+      throw Exception('Description is required.');
+    }
+
+    final reference =
+        await _debtRepository.generateReference();
+
+    final now = DateTime.now();
+
+    final debt = Debt(
+      customerId: customer.id!,
+      reference: reference,
+      description: description.trim(),
+      amount: amount,
+      balance: amount,
+      debtDate: debtDate,
+      createdAt: now,
+      updatedAt: now,
+      isPaid: false,
+    );
+
+    final debtId =
+        await _debtRepository.createDebt(debt);
+
+    final newBalance = customer.balance + amount;
+
+    await _customerRepository.updateBalance(
+      customer.id!,
+      newBalance,
+    );
+
+    return debt.copyWith(id: debtId);
+  }
+
+  Future<void> updateDebt(Debt debt) async {
+    await _debtRepository.updateDebt(
+      debt.copyWith(
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<void> deleteDebt(int id) async {
+    await _debtRepository.deleteDebt(id);
+  }
+
+  Future<Debt?> getDebt(int id) {
+    return _debtRepository.getDebt(id);
+  }
+
+  Future<List<Debt>> getCustomerDebts(
+    int customerId,
+  ) {
+    return _debtRepository.getCustomerDebts(
+      customerId,
+    );
+  }
+
+  Future<List<Debt>> getOutstandingDebts(
+    int customerId,
+  ) {
+    return _debtRepository.getOutstandingDebts(
+      customerId,
+    );
+  }
+
+  Future<double> getCustomerBalance(
+    int customerId,
+  ) {
+    return _debtRepository.getCustomerBalance(
+      customerId,
+    );
+  }
+
+  Future<String> generateReference() {
+    return _debtRepository.generateReference();
+  }
+}
