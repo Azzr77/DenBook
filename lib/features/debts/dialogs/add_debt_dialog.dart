@@ -12,14 +12,26 @@ class RecordDebtDialog extends StatefulWidget {
   });
 
   @override
-  State<RecordDebtDialog> createState() => _RecordDebtDialogState();
+  State<RecordDebtDialog> createState() =>
+      _RecordDebtDialogState();
 }
 
-class _RecordDebtDialogState extends State<RecordDebtDialog> {
+class _RecordDebtDialogState
+    extends State<RecordDebtDialog> {
   final _formKey = GlobalKey<FormState>();
 
-  final _descriptionController = TextEditingController();
-  final _amountController = TextEditingController();
+  final _descriptionController =
+      TextEditingController();
+
+  final _amountController =
+      TextEditingController();
+
+  final _notesController =
+      TextEditingController();
+
+  DateTime _debtDate = DateTime.now();
+
+  DateTime? _dueDate;
 
   bool _saving = false;
 
@@ -27,23 +39,32 @@ class _RecordDebtDialogState extends State<RecordDebtDialog> {
   void dispose() {
     _descriptionController.dispose();
     _amountController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
 
     setState(() {
       _saving = true;
     });
 
     try {
-      await DebtService.instance.recordDebt(
-        customerId: widget.customer.id!,
-        description: _descriptionController.text.trim(),
+      await DebtService.instance.createDebt(
+        customer: widget.customer,
+        description:
+            _descriptionController.text.trim(),
         amount: double.parse(
           _amountController.text.trim(),
         ),
+        debtDate: _debtDate,
+        dueDate: _dueDate,
+        notes: _notesController.text.trim().isEmpty
+            ? null
+            : _notesController.text.trim(),
       );
 
       if (!mounted) return;
@@ -68,88 +89,108 @@ class _RecordDebtDialogState extends State<RecordDebtDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(
-        "Record Debt - ${widget.customer.fullName}",
+        'Record Debt - ${widget.customer.fullName}',
       ),
-
       content: SizedBox(
         width: 450,
         child: Form(
           key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _descriptionController,
-                decoration: const InputDecoration(
-                  labelText: "Description",
-                  border: OutlineInputBorder(),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller:
+                      _descriptionController,
+                  decoration:
+                      const InputDecoration(
+                    labelText: 'Description',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null ||
+                        value.trim().isEmpty) {
+                      return 'Description is required.';
+                    }
+
+                    return null;
+                  },
                 ),
-                validator: (value) {
-                  if (value == null ||
-                      value.trim().isEmpty) {
-                    return "Description is required.";
-                  }
 
-                  return null;
-                },
-              ),
+                const SizedBox(height: 16),
 
-              const SizedBox(height: 20),
+                TextFormField(
+                  controller: _amountController,
+                  keyboardType:
+                      const TextInputType
+                          .numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration:
+                      const InputDecoration(
+                    labelText: 'Amount',
+                    prefixText: 'KSh ',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (value == null ||
+                        value.trim().isEmpty) {
+                      return 'Amount is required.';
+                    }
 
-              TextFormField(
-                controller: _amountController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(
-                  decimal: true,
+                    final amount =
+                        double.tryParse(value);
+
+                    if (amount == null ||
+                        amount <= 0) {
+                      return 'Enter a valid amount.';
+                    }
+
+                    return null;
+                  },
                 ),
-                decoration: const InputDecoration(
-                  labelText: "Amount",
-                  prefixText: "KSh ",
-                  border: OutlineInputBorder(),
+
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: _notesController,
+                  maxLines: 3,
+                  decoration:
+                      const InputDecoration(
+                    labelText:
+                        'Notes (Optional)',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-                validator: (value) {
-                  if (value == null ||
-                      value.trim().isEmpty) {
-                    return "Amount is required.";
-                  }
-
-                  final amount = double.tryParse(value);
-
-                  if (amount == null || amount <= 0) {
-                    return "Enter a valid amount.";
-                  }
-
-                  return null;
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-
       actions: [
         TextButton(
           onPressed: _saving
               ? null
               : () => Navigator.pop(context),
-          child: const Text("Cancel"),
+          child: const Text('Cancel'),
         ),
-
         ElevatedButton.icon(
-          onPressed: _saving ? null : _save,
+          onPressed:
+              _saving ? null : _save,
           icon: _saving
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(
+                  child:
+                      CircularProgressIndicator(
                     strokeWidth: 2,
                   ),
                 )
               : const Icon(Icons.save),
           label: Text(
             _saving
-                ? "Saving..."
-                : "Record Debt",
+                ? 'Saving...'
+                : 'Record Debt',
           ),
         ),
       ],

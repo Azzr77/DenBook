@@ -1,3 +1,5 @@
+import '../../core/database/database_helper.dart';
+
 import '../../models/customer.dart';
 import '../../models/debt.dart';
 
@@ -13,6 +15,8 @@ class DebtService {
   final CustomerRepository _customerRepository =
       CustomerRepository.instance;
 
+  /// Creates a debt and updates the customer's balance
+  /// as one atomic transaction.
   Future<Debt> createDebt({
     required Customer customer,
     required double amount,
@@ -21,45 +25,68 @@ class DebtService {
     DateTime? dueDate,
     String? notes,
   }) async {
+    if (customer.id == null) {
+      throw Exception('Customer has not been saved.');
+    }
+
     if (amount <= 0) {
-      throw Exception('Amount must be greater than zero.');
+      throw Exception(
+        'Amount must be greater than zero.',
+      );
     }
 
     if (description.trim().isEmpty) {
-      throw Exception('Description is required.');
+      throw Exception(
+        'Description is required.',
+      );
     }
 
-    final reference =
-        await _debtRepository.generateReference();
+    return DatabaseHelper.instance.transaction<Debt>(
+      (txn) async {
+        final reference =
+            await _debtRepository.generateReference();
 
-    final now = DateTime.now();
+        final now = DateTime.now();
 
-    final debt = Debt(
-      customerId: customer.id!,
-      reference: reference,
-      description: description.trim(),
-      amount: amount,
-      balance: amount,
-      debtDate: debtDate,
-      createdAt: now,
-      updatedAt: now,
-      isPaid: false,
+        final debt = Debt(
+          customerId: customer.id!,
+          reference: reference,
+          description: description.trim(),
+          notes: notes?.trim(),
+          amount: amount,
+          balance: amount,
+          debtDate: debtDate,
+          dueDate: dueDate ?? debtDate,
+          createdAt: now,
+          updatedAt: now,
+          isPaid: false,
+        );
+
+        final debtId =
+            await _debtRepository.createDebt(
+          debt,
+          executor: txn,
+        );
+
+        final newBalance =
+            customer.balance + amount;
+
+        await _customerRepository.updateBalance(
+          customer.id!,
+          newBalance,
+          executor: txn,
+        );
+
+        return debt.copyWith(
+          id: debtId,
+        );
+      },
     );
-
-    final debtId =
-        await _debtRepository.createDebt(debt);
-
-    final newBalance = customer.balance + amount;
-
-    await _customerRepository.updateBalance(
-      customer.id!,
-      newBalance,
-    );
-
-    return debt.copyWith(id: debtId);
   }
 
-  Future<void> updateDebt(Debt debt) async {
+  Future<void> updateDebt(
+    Debt debt,
+  ) async {
     await _debtRepository.updateDebt(
       debt.copyWith(
         updatedAt: DateTime.now(),
@@ -67,11 +94,15 @@ class DebtService {
     );
   }
 
-  Future<void> deleteDebt(int id) async {
+  Future<void> deleteDebt(
+    int id,
+  ) async {
     await _debtRepository.deleteDebt(id);
   }
 
-  Future<Debt?> getDebt(int id) {
+  Future<Debt?> getDebt(
+    int id,
+  ) {
     return _debtRepository.getDebt(id);
   }
 
@@ -86,9 +117,8 @@ class DebtService {
   Future<List<Debt>> getOutstandingDebts(
     int customerId,
   ) {
-    return _debtRepository.getOutstandingDebts(
-      customerId,
-    );
+    return _debtRepository
+        .getOutstandingDebts(customerId);
   }
 
   Future<double> getCustomerBalance(

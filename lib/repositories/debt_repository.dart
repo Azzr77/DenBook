@@ -1,4 +1,5 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import '../core/database/database_helper.dart';
 import '../models/debt.dart';
 
@@ -11,18 +12,24 @@ class DebtRepository {
 
   Future<Database> get _db async => _databaseHelper.database;
 
-  Future<int> createDebt(Debt debt) async {
-    final db = await _db;
+  Future<int> createDebt(
+    Debt debt, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _db;
 
-    return await db.insert(
+    return db.insert(
       'debts',
       debt.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
-  Future<void> updateDebt(Debt debt) async {
-    final db = await _db;
+  Future<void> updateDebt(
+    Debt debt, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _db;
 
     await db.update(
       'debts',
@@ -32,8 +39,11 @@ class DebtRepository {
     );
   }
 
-  Future<void> deleteDebt(int id) async {
-    final db = await _db;
+  Future<void> deleteDebt(
+    int id, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _db;
 
     await db.delete(
       'debts',
@@ -52,12 +62,16 @@ class DebtRepository {
       limit: 1,
     );
 
-    if (result.isEmpty) return null;
+    if (result.isEmpty) {
+      return null;
+    }
 
     return Debt.fromMap(result.first);
   }
 
-  Future<List<Debt>> getCustomerDebts(int customerId) async {
+  Future<List<Debt>> getCustomerDebts(
+    int customerId,
+  ) async {
     final db = await _db;
 
     final result = await db.query(
@@ -72,7 +86,9 @@ class DebtRepository {
         .toList();
   }
 
-  Future<List<Debt>> getOutstandingDebts(int customerId) async {
+  Future<List<Debt>> getOutstandingDebts(
+    int customerId,
+  ) async {
     final db = await _db;
 
     final result = await db.query(
@@ -87,12 +103,14 @@ class DebtRepository {
         .toList();
   }
 
-  Future<double> getCustomerBalance(int customerId) async {
+  Future<double> getCustomerBalance(
+    int customerId,
+  ) async {
     final db = await _db;
 
     final result = await db.rawQuery(
       '''
-      SELECT IFNULL(SUM(balance),0) AS total
+      SELECT IFNULL(SUM(balance), 0) AS total
       FROM debts
       WHERE customerId = ?
       ''',
@@ -112,7 +130,8 @@ class DebtRepository {
       ''',
     );
 
-    final nextId = ((result.first['id'] as int?) ?? 0) + 1;
+    final nextId =
+        ((result.first['id'] as int?) ?? 0) + 1;
 
     return 'DBT${nextId.toString().padLeft(6, '0')}';
   }

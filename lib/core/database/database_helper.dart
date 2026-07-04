@@ -21,6 +21,18 @@ class DatabaseHelper {
     return _database!;
   }
 
+  /// Executes multiple database operations as a single transaction.
+  /// If any operation throws an exception, every change is rolled back.
+  Future<T> transaction<T>(
+    Future<T> Function(Transaction txn) action,
+  ) async {
+    final db = await database;
+
+    return db.transaction<T>((txn) async {
+      return await action(txn);
+    });
+  }
+
   Future<Database> _initializeDatabase() async {
     sqfliteFfiInit();
 
