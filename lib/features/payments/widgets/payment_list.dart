@@ -2,32 +2,40 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/payment_service.dart';
 import '../../../models/payment.dart';
+
 import 'payment_card.dart';
 
 class PaymentList extends StatefulWidget {
-  final ValueChanged<Payment>? onPaymentTap;
+  final String search;
 
   const PaymentList({
     super.key,
-    this.onPaymentTap,
+    this.search = '',
   });
 
   @override
-  State<PaymentList> createState() => PaymentListState();
+  State<PaymentList> createState() =>
+      PaymentListState();
 }
 
-class PaymentListState extends State<PaymentList> {
+class PaymentListState
+    extends State<PaymentList> {
   late Future<List<Payment>> _future;
 
   @override
   void initState() {
     super.initState();
-    refresh();
+    _loadPayments();
+  }
+
+  void _loadPayments() {
+    _future =
+        PaymentService.instance.getAllPayments();
   }
 
   void refresh() {
     setState(() {
-      _future = PaymentService.instance.getAllPayments();
+      _loadPayments();
     });
   }
 
@@ -44,51 +52,57 @@ class PaymentListState extends State<PaymentList> {
         }
 
         if (snapshot.hasError) {
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                snapshot.error.toString(),
-                style: const TextStyle(
-                  color: Colors.red,
-                ),
-              ),
+          return Center(
+            child: Text(
+              snapshot.error.toString(),
             ),
           );
         }
 
-        final payments = snapshot.data ?? [];
+        var payments =
+            snapshot.data ?? [];
+
+        if (widget.search.isNotEmpty) {
+          final keyword =
+              widget.search.toLowerCase();
+
+          payments = payments.where((payment) {
+            return payment.reference
+                .toLowerCase()
+                .contains(keyword);
+          }).toList();
+        }
 
         if (payments.isEmpty) {
-          return const Card(
-            child: Padding(
-              padding: EdgeInsets.all(40),
-              child: Center(
-                child: Text(
+          return const Center(
+            child: Column(
+              mainAxisAlignment:
+                  MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.payments_outlined,
+                  size: 70,
+                  color: Colors.grey,
+                ),
+                SizedBox(height: 16),
+                Text(
                   'No payments found.',
                   style: TextStyle(
                     fontSize: 18,
                   ),
                 ),
-              ),
+              ],
             ),
           );
         }
 
         return ListView.separated(
-          shrinkWrap: true,
-          physics:
-              const NeverScrollableScrollPhysics(),
           itemCount: payments.length,
-          separatorBuilder: (_, __) =>
+          separatorBuilder: (_, _) =>
               const SizedBox(height: 8),
           itemBuilder: (context, index) {
-            final payment = payments[index];
-
             return PaymentCard(
-              payment: payment,
-              onTap: () =>
-                  widget.onPaymentTap?.call(payment),
+              payment: payments[index],
             );
           },
         );

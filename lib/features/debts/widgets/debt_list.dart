@@ -122,7 +122,7 @@ class DebtListState extends State<DebtList> {
           physics:
               const NeverScrollableScrollPhysics(),
           itemCount: debts.length,
-          separatorBuilder: (_, __) =>
+          separatorBuilder: (_, _) =>
               const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final debt = debts[index];
