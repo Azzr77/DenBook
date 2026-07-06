@@ -14,6 +14,8 @@ class DebtService {
   final DebtRepository _debtRepository = DebtRepository.instance;
   final CustomerRepository _customerRepository =
       CustomerRepository.instance;
+      final DatabaseHelper _databaseHelper =
+    DatabaseHelper.instance;
 
   /// Creates a debt and updates the customer's balance
   /// as one atomic transaction.
@@ -94,11 +96,31 @@ class DebtService {
     );
   }
 
-  Future<void> deleteDebt(
-    int id,
-  ) async {
-    await _debtRepository.deleteDebt(id);
+  Future<void> deleteDebt(int id) async {
+  final debt = await _debtRepository.getDebt(id);
+
+  if (debt == null) {
+    throw Exception('Debt not found.');
   }
+
+  final hasPayments =
+      await _debtRepository.hasPayments(id);
+
+  if (hasPayments) {
+    throw Exception(
+      'This debt already has payments and cannot be deleted.',
+    );
+  }
+
+  final db = await _databaseHelper.database;
+
+  await db.transaction((txn) async {
+    await _debtRepository.deleteDebtTransaction(
+      debt,
+      executor: txn,
+    );
+  });
+}
 
   Future<Debt?> getDebt(
     int id,
@@ -113,6 +135,10 @@ class DebtService {
       customerId,
     );
   }
+
+  Future<List<Debt>> getAllDebts() {
+  return _debtRepository.getAllDebts();
+}
 
   Future<List<Debt>> getOutstandingDebts(
     int customerId,

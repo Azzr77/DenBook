@@ -12,6 +12,9 @@ import '../widgets/dashboard_header.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/quick_action_button.dart';
 
+import '../../debts/screens/debts_screen.dart';
+import '../../payments/screens/payments_screen.dart';
+
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -92,28 +95,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return const CustomersScreen();
 
       case 2:
-        return const Center(
-          child: Text(
-            "Debts Module\nComing Soon",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        );
+        return const DebtsScreen();
 
       case 3:
-        return const Center(
-          child: Text(
-            "Payments Module\nComing Soon",
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        );
+        return const PaymentsScreen();
 
       case 4:
         return const Center(

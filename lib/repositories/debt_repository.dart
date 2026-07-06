@@ -69,6 +69,19 @@ class DebtRepository {
     return Debt.fromMap(result.first);
   }
 
+  Future<List<Debt>> getAllDebts() async {
+  final db = await _db;
+
+  final result = await db.query(
+    'debts',
+    orderBy: 'debtDate DESC',
+  );
+
+  return result
+      .map((e) => Debt.fromMap(e))
+      .toList();
+}
+
   Future<List<Debt>> getCustomerDebts(
     int customerId,
   ) async {
@@ -119,7 +132,44 @@ class DebtRepository {
 
     return (result.first['total'] as num).toDouble();
   }
+    Future<bool> hasPayments(
+    int debtId,
+  ) async {
+    final db = await _db;
 
+    final result = await db.rawQuery(
+      '''
+      SELECT COUNT(*) AS total
+      FROM payments
+      WHERE debtId = ?
+      ''',
+      [debtId],
+    );
+
+    return (result.first['total'] as int) > 0;
+  }
+    Future<void> deleteDebtTransaction(
+    Debt debt, {
+    required DatabaseExecutor executor,
+  }) async {
+    await executor.delete(
+      'debts',
+      where: 'id = ?',
+      whereArgs: [debt.id],
+    );
+
+    await executor.rawUpdate(
+      '''
+      UPDATE customers
+      SET balance = balance - ?
+      WHERE id = ?
+      ''',
+      [
+        debt.balance,
+        debt.customerId,
+      ],
+    );
+  }
   Future<String> generateReference() async {
     final db = await _db;
 

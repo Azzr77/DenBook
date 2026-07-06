@@ -6,9 +6,10 @@ import '../../../models/customer.dart';
 import '../widgets/customer_information_card.dart';
 import '../widgets/balance_summary_card.dart';
 import '../widgets/customer_action_buttons.dart';
-import '../widgets/transaction_history_card.dart';
 
 import '../../debts/dialogs/record_debt_dialog.dart';
+import '../../debts/widgets/debt_list.dart';
+import '../../debts/dialogs/debt_details_dialog.dart';
 
 class CustomerProfilePage extends StatefulWidget {
   final Customer customer;
@@ -29,6 +30,9 @@ class _CustomerProfilePageState
 
   bool _loading = true;
 
+  final GlobalKey<DebtListState> _debtListKey =
+      GlobalKey<DebtListState>();
+
   @override
   void initState() {
     super.initState();
@@ -40,7 +44,9 @@ class _CustomerProfilePageState
 
   Future<void> _refreshCustomer() async {
     if (_customer.id == null) {
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+      });
       return;
     }
 
@@ -70,6 +76,8 @@ class _CustomerProfilePageState
 
     if (result == true) {
       await _refreshCustomer();
+
+      _debtListKey.currentState?.refresh();
 
       if (!mounted) return;
 
@@ -111,10 +119,12 @@ class _CustomerProfilePageState
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(),
+              child:
+                  CircularProgressIndicator(),
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding:
+                  const EdgeInsets.all(24),
               child: Column(
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
@@ -126,8 +136,8 @@ class _CustomerProfilePageState
                   const SizedBox(height: 24),
 
                   BalanceSummaryCard(
-                  customer: _customer,
-),
+                    customer: _customer,
+                  ),
 
                   const SizedBox(height: 24),
 
@@ -139,10 +149,34 @@ class _CustomerProfilePageState
                         _editCustomer,
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 32),
 
-                  TransactionHistoryCard(
+                  const Text(
+                    'Debt History',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight:
+                          FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  DebtList(
+                    key: _debtListKey,
+                    customerId: _customer.id!,
+                  onDebtTap: (debt) async {
+                    await showDialog(
+                    context: context,
+                    builder: (_) => DebtDetailsDialog(
+                    debt: debt,
                     customer: _customer,
+                    ),
+                  );
+
+                  await _refreshCustomer();
+                  _debtListKey.currentState?.refresh();
+                },
                   ),
                 ],
               ),

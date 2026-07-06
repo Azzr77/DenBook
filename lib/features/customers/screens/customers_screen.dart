@@ -151,6 +151,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                   columnSpacing: 32,
                                   headingRowHeight: 52,
                                   dataRowMinHeight: 58,
+                                  dataRowMaxHeight: 72,
                                   columns: const [
                                     DataColumn(
                                       label: Text(

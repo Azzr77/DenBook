@@ -29,7 +29,7 @@ class _RecordDebtDialogState
   final _notesController =
       TextEditingController();
 
-  DateTime _debtDate = DateTime.now();
+  final DateTime _debtDate = DateTime.now();
 
   DateTime? _dueDate;
 

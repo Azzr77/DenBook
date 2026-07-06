@@ -1,41 +1,56 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import '../core/database/database_helper.dart';
 import '../models/payment.dart';
 
 class PaymentRepository {
   PaymentRepository._();
 
-  static final PaymentRepository instance = PaymentRepository._();
+  static final PaymentRepository instance =
+      PaymentRepository._();
 
-  final DatabaseHelper _databaseHelper = DatabaseHelper.instance;
+  Future<Database> get _db async =>
+      DatabaseHelper.instance.database;
 
-  Future<Database> get _db async => _databaseHelper.database;
+  Future<int> createPayment(
+    Payment payment, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _db;
 
-  Future<int> createPayment(Payment payment) async {
-    final db = await _db;
-
-    return await db.insert(
+    return db.insert(
       'payments',
       payment.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm:
+          ConflictAlgorithm.replace,
     );
   }
 
-  Future<List<Payment>> getCustomerPayments(
-    int customerId,
-  ) async {
-    final db = await _db;
+  Future<void> updatePayment(
+    Payment payment, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _db;
 
-    final result = await db.query(
+    await db.update(
       'payments',
-      where: 'customerId = ?',
-      whereArgs: [customerId],
-      orderBy: 'paymentDate DESC',
+      payment.toMap(),
+      where: 'id = ?',
+      whereArgs: [payment.id],
     );
+  }
 
-    return result
-        .map((e) => Payment.fromMap(e))
-        .toList();
+  Future<void> deletePayment(
+    int id, {
+    DatabaseExecutor? executor,
+  }) async {
+    final db = executor ?? await _db;
+
+    await db.delete(
+      'payments',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<List<Payment>> getDebtPayments(
@@ -55,7 +70,24 @@ class PaymentRepository {
         .toList();
   }
 
-  Future<double> getTotalPaidForDebt(
+  Future<List<Payment>> getCustomerPayments(
+    int customerId,
+  ) async {
+    final db = await _db;
+
+    final result = await db.query(
+      'payments',
+      where: 'customerId = ?',
+      whereArgs: [customerId],
+      orderBy: 'paymentDate DESC',
+    );
+
+    return result
+        .map((e) => Payment.fromMap(e))
+        .toList();
+  }
+
+  Future<double> getDebtPaidAmount(
     int debtId,
   ) async {
     final db = await _db;
@@ -69,7 +101,8 @@ class PaymentRepository {
       [debtId],
     );
 
-    return (result.first['total'] as num).toDouble();
+    return (result.first['total'] as num)
+        .toDouble();
   }
 
   Future<String> generateReference() async {
@@ -82,19 +115,22 @@ class PaymentRepository {
       ''',
     );
 
-    final nextId =
+    final next =
         ((result.first['id'] as int?) ?? 0) + 1;
 
-    return 'PAY${nextId.toString().padLeft(6, '0')}';
+    return 'PAY${next.toString().padLeft(6, '0')}';
   }
 
-  Future<void> deletePayment(int id) async {
-    final db = await _db;
+  Future<List<Payment>> getAllPayments() async {
+  final db = await _db;
 
-    await db.delete(
-      'payments',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-  }
+  final result = await db.query(
+    'payments',
+    orderBy: 'paymentDate DESC',
+  );
+
+  return result
+      .map((e) => Payment.fromMap(e))
+      .toList();
+}
 }
