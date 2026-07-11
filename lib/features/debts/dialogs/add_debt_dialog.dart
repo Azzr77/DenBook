@@ -74,14 +74,14 @@ class _RecordDebtDialogState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-        ),
-      );
+  SnackBar(
+    content: Text(e.toString()),
+  ),
+);
 
-      setState(() {
-        _saving = false;
-      });
+setState(() {
+  _saving = false;
+});
     }
   }
 

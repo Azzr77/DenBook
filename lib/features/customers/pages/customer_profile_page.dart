@@ -11,6 +11,9 @@ import '../../debts/dialogs/record_debt_dialog.dart';
 import '../../debts/widgets/debt_list.dart';
 import '../../debts/dialogs/debt_details_dialog.dart';
 
+import '../dialogs/edit_customer_dialog.dart';
+import '../../payments/dialogs/receive_payment_dialog.dart';
+
 class CustomerProfilePage extends StatefulWidget {
   final Customer customer;
 
@@ -91,25 +94,55 @@ class _CustomerProfilePageState
     }
   }
 
-  void _receivePayment() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Receive Payment module coming next.',
-        ),
-      ),
-    );
-  }
+  Future<void> _receivePayment() async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (_) => ReceivePaymentDialog(
+  customer: _customer,
+  
+  ),
+  );
+  
 
-  void _editCustomer() {
+  if (result == true) {
+    await _refreshCustomer();
+
+    _debtListKey.currentState?.refresh();
+
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Edit Customer coming soon.',
+          'Payment recorded successfully.',
         ),
       ),
     );
   }
+}
+
+  Future<void> _editCustomer() async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (_) => EditCustomerDialog(
+      customer: _customer,
+    ),
+  );
+
+  if (result == true) {
+    await _refreshCustomer();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Customer updated successfully.',
+        ),
+      ),
+    );
+  }
+}
 
   @override
   Widget build(BuildContext context) {
