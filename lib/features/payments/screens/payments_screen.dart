@@ -33,14 +33,18 @@ class _PaymentsScreenState
     final Customer? customer =
         await showDialog<Customer>(
       context: context,
-      builder: (_) => const CustomerPickerDialog(),
+      builder: (_) =>
+          const CustomerPickerDialog(),
     );
 
-    if (!mounted || customer == null) return;
+    if (!mounted || customer == null) {
+      return;
+    }
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (_) => ReceivePaymentDialog(
+      builder: (_) =>
+          ReceivePaymentDialog(
         customer: customer,
       ),
     );
@@ -66,12 +70,16 @@ class _PaymentsScreenState
                     .textTheme
                     .headlineMedium,
               ),
+
               const Spacer(),
+
               SizedBox(
                 width: 320,
                 child: TextField(
-                  controller: _searchController,
-                  decoration: const InputDecoration(
+                  controller:
+                      _searchController,
+                  decoration:
+                      const InputDecoration(
                     hintText:
                         'Search payments...',
                     prefixIcon:
@@ -79,11 +87,18 @@ class _PaymentsScreenState
                     border:
                         OutlineInputBorder(),
                   ),
+                  onChanged: (_) {
+                    _listKey.currentState
+                        ?.refresh();
+                  },
                 ),
               ),
+
               const SizedBox(width: 16),
+
               ElevatedButton.icon(
-                onPressed: _receivePayment,
+                onPressed:
+                    _receivePayment,
                 icon: const Icon(
                   Icons.payments,
                 ),
@@ -93,13 +108,16 @@ class _PaymentsScreenState
               ),
             ],
           ),
+
           const SizedBox(height: 24),
+
           Expanded(
             child: Card(
               elevation: 2,
               child: Padding(
                 padding:
-                    const EdgeInsets.all(16),
+                    const EdgeInsets.all(
+                        16),
                 child: PaymentList(
                   key: _listKey,
                 ),

@@ -46,8 +46,9 @@ class DebtService {
     return DatabaseHelper.instance.transaction<Debt>(
       (txn) async {
         final reference =
-            await _debtRepository.generateReference();
-
+    await _debtRepository.generateReference(
+      executor: txn,
+    );
         final now = DateTime.now();
 
         final debt = Debt(

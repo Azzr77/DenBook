@@ -170,19 +170,21 @@ class DebtRepository {
       ],
     );
   }
-  Future<String> generateReference() async {
-    final db = await _db;
+ Future<String> generateReference({
+  DatabaseExecutor? executor,
+}) async {
+  final db = executor ?? await _db;
 
-    final result = await db.rawQuery(
-      '''
-      SELECT MAX(id) AS id
-      FROM debts
-      ''',
-    );
+  final result = await db.rawQuery(
+    '''
+    SELECT MAX(id) AS id
+    FROM debts
+    ''',
+  );
 
-    final nextId =
-        ((result.first['id'] as int?) ?? 0) + 1;
+  final nextId =
+      ((result.first['id'] as int?) ?? 0) + 1;
 
-    return 'DBT${nextId.toString().padLeft(6, '0')}';
-  }
+  return 'DBT${nextId.toString().padLeft(6, '0')}';
+}
 }

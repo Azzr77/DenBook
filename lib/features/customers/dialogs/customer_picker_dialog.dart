@@ -94,7 +94,7 @@ class _CustomerPickerDialogState
                         )
                       : ListView.separated(
                           itemCount: _customers.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (_, _) =>
                               const Divider(
                             height: 1,
                           ),

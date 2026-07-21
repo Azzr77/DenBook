@@ -30,10 +30,6 @@ class DebtListState extends State<DebtList> {
   }
 
   void _loadDebts() {
-    print(
-      'DebtList -> Loading debts for customer ${widget.customerId}',
-    );
-
     _future = widget.outstandingOnly
         ? DebtService.instance.getOutstandingDebts(
             widget.customerId,
@@ -52,20 +48,9 @@ class DebtListState extends State<DebtList> {
 
   @override
   Widget build(BuildContext context) {
-    print('DebtList -> build()');
-
     return FutureBuilder<List<Debt>>(
       future: _future,
       builder: (context, snapshot) {
-        print('--------------------------------');
-        print('DebtList FutureBuilder');
-        print('State : ${snapshot.connectionState}');
-        print('HasData : ${snapshot.hasData}');
-        print('HasError : ${snapshot.hasError}');
-        print('Error : ${snapshot.error}');
-        print('Items : ${snapshot.data?.length}');
-        print('--------------------------------');
-
         if (snapshot.connectionState ==
             ConnectionState.waiting) {
           return const Center(
@@ -119,10 +104,9 @@ class DebtListState extends State<DebtList> {
 
         return ListView.separated(
           shrinkWrap: true,
-          physics:
-              const NeverScrollableScrollPhysics(),
+          physics: const NeverScrollableScrollPhysics(),
           itemCount: debts.length,
-          separatorBuilder: (_, __) =>
+          separatorBuilder: (_, _) =>
               const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final debt = debts[index];

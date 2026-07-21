@@ -80,7 +80,7 @@ class PaymentListState extends State<PaymentList> {
           physics:
               const NeverScrollableScrollPhysics(),
           itemCount: payments.length,
-          separatorBuilder: (_, __) =>
+          separatorBuilder: (_, _) =>
               const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final payment = payments[index];

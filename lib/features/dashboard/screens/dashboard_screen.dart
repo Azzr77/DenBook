@@ -17,6 +17,11 @@ import '../../customers/dialogs/add_customer_dialog.dart';
 import '../../customers/dialogs/customer_picker_dialog.dart';
 import '../../debts/dialogs/record_debt_dialog.dart';
 import '../../payments/dialogs/receive_payment_dialog.dart';
+import '../../statements/screens/statement_screen.dart';
+import '../../../models/dashboard_activity.dart';
+import '../../reports/screens/reports_screen.dart';
+import '../../users/screens/users_screen.dart';
+import '../../settings/screens/settings_screen.dart';
 
 
 class DashboardScreen extends StatefulWidget {
@@ -36,9 +41,15 @@ class _DashboardScreenState
 
 double _todaysCollections = 0;
 
+double _monthlyCollections = 0;
+
 int _customerCount = 0;
 
 int _userCount = 0;
+
+int _debtCount = 0;
+
+List<DashboardActivity> _recentActivity = [];
 
 bool _loadingStats = true;
 
@@ -85,6 +96,18 @@ void initState() {
       await DashboardService.instance
           .totalUsers();
 
+  final debts =
+      await DashboardService.instance
+          .totalDebts();
+
+  final monthly =
+      await DashboardService.instance
+          .monthlyCollections();
+
+  final activity =
+      await DashboardService.instance
+          .recentActivity();
+
   if (!mounted) return;
 
   setState(() {
@@ -92,6 +115,9 @@ void initState() {
     _todaysCollections = collections;
     _customerCount = customers;
     _userCount = users;
+    _debtCount = debts;
+    _monthlyCollections = monthly;
+    _recentActivity = activity;
     _loadingStats = false;
   });
 }
@@ -103,6 +129,12 @@ void initState() {
 
   if (result == true) {
     await _loadStatistics();
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 1;
+    });
   }
 }
   Future<void> _quickRecordDebt() async {
@@ -123,6 +155,12 @@ void initState() {
 
   if (result == true) {
     await _loadStatistics();
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 2;
+    });
   }
 }
   Future<void> _quickReceivePayment() async {
@@ -143,6 +181,12 @@ void initState() {
 
   if (result == true) {
     await _loadStatistics();
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedIndex = 3;
+    });
   }
 }
 
@@ -161,13 +205,9 @@ void initState() {
   }
 
   void _customerStatement() {
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text(
-        'Statements module is next.',
-      ),
-    ),
-  );
+  setState(() {
+    _selectedIndex = 4;
+  });
 }
     @override
   Widget build(BuildContext context) {
@@ -221,56 +261,16 @@ void initState() {
         return const PaymentsScreen();
 
       case 4:
-        return const Center(
-          child: Text(
-            'Statements Module\nComing Soon',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight:
-                  FontWeight.bold,
-            ),
-          ),
-        );
+        return const StatementScreen();
 
       case 5:
-        return const Center(
-          child: Text(
-            'Reports Module\nComing Soon',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight:
-                  FontWeight.bold,
-            ),
-          ),
-        );
+  return const ReportsScreen();
 
-      case 6:
-        return const Center(
-          child: Text(
-            'Users Module\nComing Soon',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight:
-                  FontWeight.bold,
-            ),
-          ),
-        );
+case 6:
+  return const UsersScreen();
 
-      case 7:
-        return const Center(
-          child: Text(
-            'Settings Module\nComing Soon',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight:
-                  FontWeight.bold,
-            ),
-          ),
-        );
+case 7:
+  return const SettingsScreen();
 
       default:
         return _buildDashboard(
@@ -279,40 +279,71 @@ void initState() {
     }
   }
     Widget _buildDashboard(
-    String userName,
-  ) {
-    return AnimatedBuilder(
-      animation: _dashboard,
-      builder: (context, _) {
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            children: [
-              DashboardHeader(
-                businessName:
-                    _business?.businessName ??
-                        'Loading...',
-                userName: userName,
-              ),
+  String userName,
+) {
+  return AnimatedBuilder(
+    animation: _dashboard,
+    builder: (context, _) {
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            DashboardHeader(
+              businessName:
+                  _business?.businessName ??
+                      'Loading...',
+              userName: userName,
+            ),
 
-              const SizedBox(height: 35),
+            const SizedBox(height: 35),
 
-              GridView.count(
-                crossAxisCount: 4,
-                shrinkWrap: true,
-                crossAxisSpacing: 20,
-                mainAxisSpacing: 20,
-                childAspectRatio: 1.8,
-                physics:
-                    const NeverScrollableScrollPhysics(),
-                children: [
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              crossAxisSpacing: 20,
+              mainAxisSpacing: 20,
+              childAspectRatio: 1.25,
+              physics:
+                  const NeverScrollableScrollPhysics(),
+              children: [
+
+  DashboardCard(
+    icon: Icons.people,
+    title: "Customers",
+    value: _loadingStats
+        ? "..."
+        : _customerCount.toString(),
+    onTap: () {
+      setState(() {
+        _selectedIndex = 1;
+      });
+    },
+  ),
+
+  DashboardCard(
+    icon: Icons.receipt_long,
+    title: "Total Debts",
+    value: _loadingStats
+        ? "..."
+        : _debtCount.toString(),
+    onTap: () {
+      setState(() {
+        _selectedIndex = 2;
+      });
+    },
+  ),
+
   DashboardCard(
     icon: Icons.account_balance_wallet,
-    title: "Outstanding Debt",
+    title: "Outstanding",
     value: _loadingStats
         ? "..."
         : "KSh ${_outstandingDebt.toStringAsFixed(2)}",
+    onTap: () {
+      setState(() {
+        _selectedIndex = 2;
+      });
+    },
   ),
 
   DashboardCard(
@@ -321,96 +352,178 @@ void initState() {
     value: _loadingStats
         ? "..."
         : "KSh ${_todaysCollections.toStringAsFixed(2)}",
+    onTap: () {
+      setState(() {
+        _selectedIndex = 3;
+      });
+    },
   ),
 
   DashboardCard(
-    icon: Icons.people,
-    title: "Customers",
+    icon: Icons.calendar_month,
+    title: "This Month",
     value: _loadingStats
         ? "..."
-        : _customerCount.toString(),
+        : "KSh ${_monthlyCollections.toStringAsFixed(2)}",
+    onTap: () {
+      setState(() {
+        _selectedIndex = 3;
+      });
+    },
   ),
 
   DashboardCard(
-    icon: Icons.person,
+    icon: Icons.group,
     title: "Users",
     value: _loadingStats
         ? "..."
         : _userCount.toString(),
+    onTap: () {
+      setState(() {
+        _selectedIndex = 6;
+      });
+    },
   ),
+
 ],
-                
+            ),
+
+            const SizedBox(height: 40),
+
+            const Text(
+              'Quick Actions',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
               ),
+            ),
 
-              const SizedBox(height: 40),
+            const SizedBox(height: 20),
 
-              const Text(
-                'Quick Actions',
+            Wrap(
+              spacing: 20,
+              runSpacing: 20,
+              children: [
+                QuickActionButton(
+                  icon: Icons.person_add,
+                  label: "Add Customer",
+                  onPressed: _quickAddCustomer,
+                ),
+
+                QuickActionButton(
+                  icon: Icons.add_card,
+                  label: "Record Debt",
+                  onPressed: _quickRecordDebt,
+                ),
+
+                QuickActionButton(
+                  icon: Icons.payments,
+                  label: "Receive Payment",
+                  onPressed:
+                      _quickReceivePayment,
+                ),
+
+                QuickActionButton(
+                  icon: Icons.receipt_long,
+                  label:
+                      "Customer Statement",
+                  onPressed:
+                      _customerStatement,
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 40),
+
+            const Text(
+              'Recent Activity',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight:
+                    FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            Card(
+  elevation: 2,
+  child: Padding(
+    padding: const EdgeInsets.all(20),
+    child: _recentActivity.isEmpty
+        ? const Center(
+            child: Padding(
+              padding: EdgeInsets.all(30),
+              child: Text(
+                "No recent activity.",
                 style: TextStyle(
-                  fontSize: 24,
-                  fontWeight:
-                      FontWeight.bold,
+                  fontSize: 16,
                 ),
               ),
+            ),
+          )
+        : ListView.separated(
+            shrinkWrap: true,
+            physics:
+                const NeverScrollableScrollPhysics(),
+            itemCount:
+                _recentActivity.length,
+            separatorBuilder:
+                (_, _) => const Divider(),
+            itemBuilder: (context, index) {
+              final activity =
+                  _recentActivity[index];
 
-              const SizedBox(height: 20),
-
-              Wrap(
-  spacing: 20,
-  runSpacing: 20,
-  children: [
-    QuickActionButton(
-      icon: Icons.person_add,
-      label: "Add Customer",
-      onPressed: _quickAddCustomer,
-    ),
-    QuickActionButton(
-      icon: Icons.add_card,
-      label: "Record Debt",
-      onPressed: _quickRecordDebt,
-    ),
-    QuickActionButton(
-      icon: Icons.payments,
-      label: "Receive Payment",
-      onPressed: _quickReceivePayment,
-    ),
-    QuickActionButton(
-      icon: Icons.receipt_long,
-      label: "Customer Statement",
-      onPressed: _customerStatement,
-    ),
-  ],
-),
-
-              const SizedBox(height: 40),
-
-              const Text(
-                'Recent Activity',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight:
-                      FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              const Card(
-                child: Padding(
-                  padding:
-                      EdgeInsets.all(20),
-                  child: Text(
-                    'Audit log will appear here.',
-                    style: TextStyle(
-                      fontSize: 16,
-                    ),
+              return ListTile(
+                leading: CircleAvatar(
+                  backgroundColor:
+                      activity.isPayment
+                          ? Colors.green
+                              .withValues(
+                                alpha: .15,
+                              )
+                          : Colors.orange
+                              .withValues(
+                                alpha: .15,
+                              ),
+                  child: Icon(
+                    activity.isPayment
+                        ? Icons.payments
+                        : Icons.receipt_long,
+                    color: activity.isPayment
+                        ? Colors.green
+                        : Colors.orange,
                   ),
                 ),
-              ),
-            ],
+
+                title: Text(
+                  activity.title,
+                  style:
+                      const TextStyle(
+                    fontWeight:
+                        FontWeight.bold,
+                  ),
+                ),
+
+                subtitle: Text(
+                  activity.subtitle,
+                ),
+
+                trailing: Text(
+                  "${activity.dateTime.day}/${activity.dateTime.month} "
+                  "${activity.dateTime.hour.toString().padLeft(2, '0')}:"
+                  "${activity.dateTime.minute.toString().padLeft(2, '0')}",
+                ),
+              );
+            },
           ),
-        );
-      },
-    );
-  }
-  }
+  ),
+),
+          ],
+        ),
+      );
+    },
+  );
+}
+    }
+    

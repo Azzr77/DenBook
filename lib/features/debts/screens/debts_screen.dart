@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/debt_service.dart';
 import '../../../models/debt.dart';
+import '../../customers/dialogs/customer_picker_dialog.dart';
+import '../dialogs/record_debt_dialog.dart';
+import '../../../models/customer.dart';
 
 class DebtsScreen extends StatefulWidget {
   const DebtsScreen({super.key});
@@ -15,6 +18,27 @@ class _DebtsScreenState extends State<DebtsScreen> {
       TextEditingController();
 
   bool outstandingOnly = false;
+
+  Future<void> _recordDebt() async {
+  final Customer? customer =
+      await showDialog<Customer>(
+    context: context,
+    builder: (_) => const CustomerPickerDialog(),
+  );
+
+  if (!mounted || customer == null) return;
+
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (_) => RecordDebtDialog(
+      customer: customer,
+    ),
+  );
+
+  if (result == true) {
+    setState(() {});
+  }
+}
 
   @override
   void dispose() {
@@ -112,38 +136,48 @@ class _DebtsScreenState extends State<DebtsScreen> {
   }
 
   Widget _buildToolbar() {
-    return Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 45,
-            child: TextField(
-              controller: _searchController,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: "Search customer or reference...",
-                border: OutlineInputBorder(),
-              ),
+  return Row(
+    children: [
+      Expanded(
+        child: SizedBox(
+          height: 45,
+          child: TextField(
+            controller: _searchController,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText:
+                  "Search customer or reference...",
+              border: OutlineInputBorder(),
             ),
+            onChanged: (_) => setState(() {}),
           ),
         ),
+      ),
 
-        const SizedBox(width: 20),
+      const SizedBox(width: 20),
 
-        FilterChip(
-          label: const Text(
-            "Outstanding Only",
-          ),
-          selected: outstandingOnly,
-          onSelected: (value) {
-            setState(() {
-              outstandingOnly = value;
-            });
-          },
+      FilterChip(
+        label: const Text(
+          "Outstanding Only",
         ),
-      ],
-    );
-  }
+        selected: outstandingOnly,
+        onSelected: (value) {
+          setState(() {
+            outstandingOnly = value;
+          });
+        },
+      ),
+
+      const SizedBox(width: 20),
+
+      ElevatedButton.icon(
+        onPressed: _recordDebt,
+        icon: const Icon(Icons.add_card),
+        label: const Text("Record Debt"),
+      ),
+    ],
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +273,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
                     child: DataTable(
                       columnSpacing: 28,
                       headingRowHeight: 50,
-                      dataRowMinHeight: 56,
+                      dataRowMinHeight: 36,
                       columns: const [
                         DataColumn(
                           label: Text("Reference"),

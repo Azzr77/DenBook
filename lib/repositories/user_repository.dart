@@ -1,4 +1,5 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import '../core/database/database_helper.dart';
 import '../core/services/password_service.dart';
 import '../models/app_user.dart';
@@ -6,23 +7,47 @@ import '../models/app_user.dart';
 class UserRepository {
   UserRepository._();
 
-  static final UserRepository instance = UserRepository._();
+  static final UserRepository instance =
+      UserRepository._();
+
+  Future<String> generateUserCode() async {
+    final db =
+        await DatabaseHelper.instance.database;
+
+    final result = await db.rawQuery(
+      '''
+      SELECT MAX(id) AS maxId
+      FROM users
+      ''',
+    );
+
+    final nextId =
+        ((result.first['maxId'] as int?) ?? 0) + 1;
+
+    return 'USR${nextId.toString().padLeft(4, '0')}';
+  }
 
   Future<int> createUser(
     AppUser user, {
     DatabaseExecutor? executor,
   }) async {
-    final db = executor ?? await DatabaseHelper.instance.database;
+    final db =
+        executor ??
+            await DatabaseHelper.instance.database;
 
     return db.insert(
       'users',
       user.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.abort,
+      conflictAlgorithm:
+          ConflictAlgorithm.abort,
     );
   }
 
-  Future<AppUser?> getUserByUsername(String username) async {
-    final db = await DatabaseHelper.instance.database;
+  Future<AppUser?> getUserByUsername(
+    String username,
+  ) async {
+    final db =
+        await DatabaseHelper.instance.database;
 
     final result = await db.query(
       'users',
@@ -35,14 +60,19 @@ class UserRepository {
       return null;
     }
 
-    return AppUser.fromMap(result.first);
+    return AppUser.fromMap(
+      result.first,
+    );
   }
 
   Future<AppUser?> authenticate({
     required String username,
     required String password,
   }) async {
-    final user = await getUserByUsername(username);
+    final user =
+        await getUserByUsername(
+      username,
+    );
 
     if (user == null) {
       return null;
@@ -52,16 +82,20 @@ class UserRepository {
       return null;
     }
 
-    final valid = PasswordService.verify(
+    final valid =
+        PasswordService.verify(
       password: password,
-      passwordHash: user.passwordHash,
+      passwordHash:
+          user.passwordHash,
     );
 
     if (!valid) {
       return null;
     }
 
-    await updateLastLogin(user.id!);
+    await updateLastLogin(
+      user.id!,
+    );
 
     return user;
   }
@@ -70,28 +104,40 @@ class UserRepository {
     int userId, {
     DatabaseExecutor? executor,
   }) async {
-    final db = executor ?? await DatabaseHelper.instance.database;
+    final db =
+        executor ??
+            await DatabaseHelper.instance.database;
 
     await db.update(
       'users',
       {
-        'lastLogin': DateTime.now().toIso8601String(),
-        'updatedAt': DateTime.now().toIso8601String(),
+        'lastLogin':
+            DateTime.now()
+                .toIso8601String(),
+        'updatedAt':
+            DateTime.now()
+                .toIso8601String(),
       },
       where: 'id = ?',
       whereArgs: [userId],
     );
   }
 
-  Future<List<AppUser>> getAllUsers() async {
-    final db = await DatabaseHelper.instance.database;
+  Future<List<AppUser>>
+      getAllUsers() async {
+    final db =
+        await DatabaseHelper.instance.database;
 
     final result = await db.query(
       'users',
       orderBy: 'fullName ASC',
     );
 
-    return result.map((e) => AppUser.fromMap(e)).toList();
+    return result
+        .map(
+          (e) => AppUser.fromMap(e),
+        )
+        .toList();
   }
 
   Future<void> setUserActive(
@@ -99,16 +145,31 @@ class UserRepository {
     bool active, {
     DatabaseExecutor? executor,
   }) async {
-    final db = executor ?? await DatabaseHelper.instance.database;
+    final db =
+        executor ??
+            await DatabaseHelper.instance.database;
 
     await db.update(
       'users',
       {
-        'isActive': active ? 1 : 0,
-        'updatedAt': DateTime.now().toIso8601String(),
+        'isActive':
+            active ? 1 : 0,
+        'updatedAt':
+            DateTime.now()
+                .toIso8601String(),
       },
       where: 'id = ?',
       whereArgs: [userId],
     );
   }
+  Future<int> updateUser(AppUser user) async {
+  final db = await DatabaseHelper.instance.database;
+
+  return db.update(
+    'users',
+    user.toMap(),
+    where: 'id = ?',
+    whereArgs: [user.id],
+  );
+}
 }
