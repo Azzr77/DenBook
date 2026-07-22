@@ -267,9 +267,31 @@ void initState() {
   return const ReportsScreen();
 
 case 6:
+  if (!SessionService.instance.isAdmin) {
+    return const Center(
+      child: Text(
+        'Access denied.',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
   return const UsersScreen();
 
 case 7:
+  if (!SessionService.instance.isAdmin) {
+    return const Center(
+      child: Text(
+        'Access denied.',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
   return const SettingsScreen();
 
       default:
@@ -372,6 +394,7 @@ case 7:
     },
   ),
 
+  if (SessionService.instance.isAdmin)
   DashboardCard(
     icon: Icons.group,
     title: "Users",

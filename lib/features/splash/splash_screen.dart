@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/app_constants.dart';
+import '../../../repositories/business_repository.dart';
+import '../../../repositories/settings_repository.dart';
+
+import '../auth/screens/login_screen.dart';
 import '../setup/screens/setup_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -21,14 +26,30 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _startApp() async {
     await Future.delayed(const Duration(seconds: 3));
 
+    final setupComplete = await SettingsRepository.instance.getBool(
+      AppConstants.setupCompleteKey,
+    );
+
+    final businessExists =
+        await BusinessRepository.instance.businessExists();
+
     if (!mounted) return;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const SetupScreen(),
-      ),
-    );
+    if (setupComplete == true && businessExists) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+        ),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const SetupScreen(),
+        ),
+      );
+    }
   }
 
   @override

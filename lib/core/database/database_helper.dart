@@ -162,4 +162,20 @@ class DatabaseHelper {
 
   return db.transaction(action);
 }
+Future<String> get databasePath async {
+  final Directory appDir =
+      await getApplicationDocumentsDirectory();
+
+  return join(
+    appDir.path,
+    'denbook.db',
+  );
+}
+
+Future<void> closeDatabase() async {
+  if (_database != null) {
+    await _database!.close();
+    _database = null;
+  }
+}
 }
